@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>FIFO/FEFO Batch &amp; Expiry Inventory · Open MSME</title>
+<meta name="description" content="A free, single-binary stock register for cafes, cloud kitchens, packaged-food units and tiffin services: every delivery is a batch with its dates, stock leaves first-expired-first-out, and each morning brings a use-first / mark-down-now / take-off-the-shelf list with the dead-stock value.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Batch &amp; Expiry Inventory <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Food &amp; beverage · India and the Philippines</p>
+    <h1>FIFO/FEFO batch and expiry inventory for small food businesses</h1>
+    <p class="lede">Generic inventory apps count packs and ignore the date printed on them. This one books every delivery in as a batch with its manufacturing and expiry date, makes stock leave first-expired-first-out, and gives you a list every morning: use this first, mark this down now, take this off the shelf — with the money tied up in dead stock beside it.</p>
+    <div class="who">
+      <span class="pill">Cafes, cloud kitchens, packaged-food units, tiffin services</span>
+      <span class="pill reg">FSS (Labelling &amp; Display) Regs 2020 · RA 7394 · RA 10611 · Codex CXS 1-1985</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Stock by batch</h3><p>Every receipt is a batch: lot number, supplier, where it is kept, manufacturing date, the date on the pack and whether that date is a use-by/expiry or a best-before. Quantities are whole units; costs are exact, in paise or centavos.</p></div>
+      <div class="feat"><h3>FEFO picking, enforced</h3><p>Ask for a quantity and the tool says which batches to take it from, earliest date first. Expired, held and too-short-dated batches are stepped over with the reason. Choosing a later batch by hand is refused unless you give a reason, which goes in the ledger.</p></div>
+      <div class="feat"><h3>Near-expiry alerts</h3><p>Each batch carries a status — expired, past best-before, mark down, near expiry, in date — from a near-expiry window you set per item and a markdown ladder you set for the business.</p></div>
+      <div class="feat"><h3>Will it sell in time?</h3><p>From the last four weeks of actual use, the tool projects how much of each batch will still be on the shelf when its date passes, drawing stock in FEFO order. That leftover is the stock to mark down now.</p></div>
+      <div class="feat"><h3>Dead-stock value</h3><p>Money in stock past its date, in stock of items that have not been issued for sixty days, in stock projected to date before it sells, and what was written off — in your currency, to the paisa.</p></div>
+      <div class="feat"><h3>The morning list</h3><p>Take off the shelf · mark down now (with the per cent off) · use first · decide on held stock · not moving. Printable and downloadable as CSV. Look ahead to any day to plan a weekend.</p></div>
+    </div>
+
+    <h2>A worked example</h2>
+    <p>A cafe used 270 packs of toned milk over the last 28 days — about 9.6 a day. On 8 December it holds three batches:</p>
+<pre><code>batch  lot     use by       on hand   at 270/28 a day, left on its date
+B0001  M-1090  08 Dec (today)   30    21   → mark down 50% (last day)
+B0003  M-1105  09 Dec           30    20   → mark down 50% (1 day left)
+B0004  M-1108  11 Dec           30    11   → mark down 25% (3 days left)
+B0002  M-1102  07 Dec            6     —   → take off the shelf, write off</code></pre>
+    <p>The projection spreads demand evenly — by the end of day <em>d</em> the cafe will have used ⌊270 × (d+1) ÷ 28⌋ packs — and draws each day's demand from the first batch still usable that day. Today's 9 come out of B0001, leaving 21 to date tonight. B0003 gets the next day's 10 and has 20 left on the 9th. B0004 gets days three and four, 19 packs, and has 11 left on the 11th. The arithmetic is integers throughout, so the same data gives the same answer every time.</p>
+    <p>A request to issue 35 packs is planned as 30 from B0001 and 5 from B0003. B0002 is stepped over: <em>past its use-by/expiry date: it must not be used or sold</em>.</p>
+
+    <h2>Who it's for</h2>
+    <p>Cafes, cloud kitchens, tiffin services and small packaged-food units in <strong>India</strong> and the <strong>Philippines</strong> — anywhere dairy, bread, meat, sauces or packaged goods arrive faster than anyone can remember which carton came first.</p>
+
+    <h2>The rules it implements</h2>
+    <table class="breakdown">
+      <tr><th>What the tool does</th><th>Where it comes from</th></tr>
+      <tr><td>Treats a use-by/expiry date as a hard limit: past it, stock is never picked, whatever override is given — only written off.</td><td>India: Food Safety and Standards (Labelling and Display) Regulations, 2020, under the Food Safety and Standards Act, 2006 — prepackaged food carries a date of manufacture or packing and an "Expiry/Use by" date. Philippines: Consumer Act of the Philippines (Republic Act No. 7394) labelling provisions and the FDA's labelling rules for prepackaged food; Food Safety Act of 2013 (Republic Act No. 10611).</td></tr>
+      <tr><td>Tells use-by apart from best-before; best-before stock is blocked after its date by default, and you may switch that off.</td><td>Codex General Standard for the Labelling of Pre-packaged Foods (CXS 1-1985) defines both dates. The 2020 FSS labelling regulations allow a "Best before" date in addition to the mandatory expiry/use-by date.</td></tr>
+      <tr><td>A date on the pack is the last good day: stock is fine through it and past it the day after.</td><td>The plain reading of "use by" and "best before" a date.</td></tr>
+      <tr><td>First-expired-first-out for dated goods, first-in-first-out for undated goods.</td><td>Stock rotation practice, not a statute. Enforced by the tool; overrides need a reason.</td></tr>
+      <tr><td>Least remaining shelf life for dispatch to a buyer, as a percentage.</td><td>Some platforms and buyers require one. The tool ships <strong>no figure</strong>: the setting is 0 (off) until you enter yours — check current rules and your buyer's terms.</td></tr>
+    </table>
+
+    <h2>Install and run</h2>
+    <ol class="steps">
+      <li>Install Go 1.25 or newer.</li>
+      <li>Build: <code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/fifo-fefo-batch-expiry-inventory &amp;&amp; cd fifo-fefo-batch-expiry-inventory &amp;&amp; go build</code></li>
+      <li>Run: <code>./fifo-fefo-batch-expiry-inventory</code> and open <code>http://127.0.0.1:8080</code>. Use <code>-data</code> to keep the register somewhere that is backed up, and <code>-addr</code> to change the port.</li>
+      <li>Add your items, book in the batches on the shelf now, and issue stock from the Pick &amp; issue tab from then on.</li>
+    </ol>
+<pre><code>./fifo-fefo-batch-expiry-inventory -addr 127.0.0.1:8080 -data ./fifo-fefo-batch-expiry-inventory-data.json</code></pre>
+
+    <h2>Figures you set, and where it stops</h2>
+    <details class="assumptions">
+      <summary>Every default, and what it is based on</summary>
+      <p><strong>Near-expiry window, 7 days; per item if you set one.</strong> This tool's convention.</p>
+      <p><strong>Markdown ladder: 50% off on the last day or the day before, 25% within three days.</strong> A convention, not a rule. When stock is projected to date but is not yet on the ladder, the mildest rung is suggested.</p>
+      <p><strong>Usage window, 28 days; dead stock after 60 days without an issue.</strong> Conventions.</p>
+      <p><strong>Dispatch minimum, 0 (off).</strong> No figure is shipped; see the table above.</p>
+    </details>
+    <div class="note">
+      <p>This is a stock register and a planning aid. It is not a food-safety certificate, it does not decide whether food is safe, and it knows only what you typed in: a date keyed wrongly stays wrong. It does not read barcodes, track temperatures, run recalls across suppliers, or post to accounts. The date on the pack and the rules where you trade always win.</p>
+      <p>Nothing leaves your machine: the binary makes no outbound connection, and the register is one JSON file wherever you point <code>-data</code>.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://github.com/Sreenivas-Sadhu-Prabhakara/fifo-fefo-batch-expiry-inventory">Source</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

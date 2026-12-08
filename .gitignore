@@ -1,0 +1,16 @@
+# the built binary
+/fifo-fefo-batch-expiry-inventory
+/fifo-fefo-batch-expiry-inventory.exe
+
+# the stock register — the owner's own stock and costs, never commit it
+*-data.json
+*-data.json.tmp-*
+batches-*.csv
+action-list-*.csv
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

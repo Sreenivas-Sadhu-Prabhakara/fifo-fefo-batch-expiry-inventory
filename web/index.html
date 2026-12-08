@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>FIFO/FEFO Batch &amp; Expiry Inventory · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Batch &amp; Expiry Inventory <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your stock register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Food &amp; beverage · India and the Philippines</p>
+    <h1>Stock by batch, used in expiry order</h1>
+    <p class="lede">Book every delivery in as a batch with the dates on the pack. The tool keeps stock leaving first-expired-first-out, warns before anything dates, values what is dead or about to be, and gives you a list each morning: use this first, mark this down, take this off the shelf.</p>
+    <div class="who">
+      <span class="pill">Cafes, cloud kitchens, packaged-food units, tiffin services</span>
+      <span class="pill reg">FSS (Labelling &amp; Display) Regs 2020 · RA 7394 · RA 10611 · Codex CXS 1-1985</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="siteline">
+    <div class="field">
+      <label for="asof">Looking at <span class="hint">today, or a day ahead to plan the weekend</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+    <div class="btnrow tight">
+      <button class="btn ghost" type="button" id="asof-today">Back to today</button>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="today" aria-pressed="true">Today's list</button>
+    <button type="button" data-tab="stock" aria-pressed="false">Stock by batch</button>
+    <button type="button" data-tab="pick" aria-pressed="false">Pick &amp; issue</button>
+    <button type="button" data-tab="receive" aria-pressed="false">Receive</button>
+    <button type="button" data-tab="items" aria-pressed="false">Items</button>
+    <button type="button" data-tab="ledger" aria-pressed="false">Ledger</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- today -->
+  <section class="card panel" id="panel-today">
+    <h2>Today's action list</h2>
+    <div class="counts" id="dead-tiles"></div>
+    <div id="actions-body"></div>
+    <div class="btnrow">
+      <a class="btn ghost" id="actions-csv" href="api/actions.csv">Download the list (CSV)</a>
+      <button class="btn ghost" type="button" id="actions-print">Print it</button>
+    </div>
+    <h3 class="sub">Where the dead stock is</h3>
+    <div id="dead-body"></div>
+  </section>
+
+  <!-- stock -->
+  <section class="card panel" id="panel-stock" hidden>
+    <h2>Stock by batch</h2>
+    <p class="hint">Worst first. <strong>Pick rank</strong> is the order each item's batches leave the shelf; 1 goes next. <strong>At risk</strong> is how much will still be here on its date at the last few weeks' rate of use.</p>
+    <div class="field narrow">
+      <label for="stock-filter">Show item</label>
+      <select id="stock-filter"></select>
+    </div>
+    <div class="tablewrap"><table class="breakdown board" id="stock-table"></table></div>
+    <div class="btnrow">
+      <a class="btn ghost" id="batches-csv" href="api/batches.csv">Download the register (CSV)</a>
+    </div>
+  </section>
+
+  <!-- pick -->
+  <section class="card panel" id="panel-pick" hidden>
+    <h2>Pick and issue</h2>
+    <p class="hint">Ask for a quantity and the tool says which batches to take it from. Issuing follows that plan. Choosing a particular batch out of order needs a reason, and the reason is kept in the ledger.</p>
+    <form id="pick-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="pick-sku">Item</label>
+          <select id="pick-sku" required></select>
+        </div>
+        <div class="field">
+          <label for="pick-qty">Quantity <span class="hint" id="pick-unit"></span></label>
+          <div class="inp"><input type="number" id="pick-qty" min="1" step="1" required></div>
+        </div>
+        <div class="field">
+          <label for="pick-purpose">For</label>
+          <select id="pick-purpose">
+            <option value="use">Kitchen use or counter sale</option>
+            <option value="dispatch">Dispatch to a buyer</option>
+          </select>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Show the pick plan</button>
+      </div>
+    </form>
+    <div id="pick-body"></div>
+  </section>
+
+  <!-- receive -->
+  <section class="card panel" id="panel-receive" hidden>
+    <h2>Receive a batch</h2>
+    <p class="hint">Type the dates exactly as printed on the pack. If the pack shows only a manufacturing date, the expiry is worked out from the shelf life set on the item — check it against the pack.</p>
+    <form id="receive-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="r-sku">Item</label>
+          <select id="r-sku" required></select>
+        </div>
+        <div class="field">
+          <label for="r-lot">Batch / lot number <span class="hint">as printed</span></label>
+          <div class="inp"><input type="text" id="r-lot" maxlength="60"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-mfg">Manufactured / packed</label>
+          <div class="inp"><input type="date" id="r-mfg"></div>
+        </div>
+        <div class="field">
+          <label for="r-expiry">Date on the pack</label>
+          <div class="inp"><input type="date" id="r-expiry"></div>
+        </div>
+        <div class="field">
+          <label for="r-mark">That date is</label>
+          <select id="r-mark">
+            <option value="">The item's usual</option>
+            <option value="use-by">Use by / expiry</option>
+            <option value="best-before">Best before</option>
+          </select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="r-qty">Quantity <span class="hint" id="r-unit"></span></label>
+          <div class="inp"><input type="number" id="r-qty" min="1" step="1" required></div>
+        </div>
+        <div class="field">
+          <label for="r-cost">Total cost of the batch <span class="hint" id="r-cur"></span></label>
+          <div class="inp"><input type="text" id="r-cost" inputmode="decimal" placeholder="1250.00"></div>
+        </div>
+        <div class="field">
+          <label for="r-received">Received on</label>
+          <div class="inp"><input type="date" id="r-received"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="r-supplier">Supplier <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="r-supplier" maxlength="80"></div>
+        </div>
+        <div class="field">
+          <label for="r-location">Where it is kept <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="r-location" maxlength="60" placeholder="Walk-in chiller, shelf 2"></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Book it in</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- items -->
+  <section class="card panel" id="panel-items" hidden>
+    <h2>Items</h2>
+    <form id="item-form" autocomplete="off">
+      <div class="row3">
+        <div class="field">
+          <label for="i-sku">SKU <span class="hint">short code</span></label>
+          <div class="inp"><input type="text" id="i-sku" required maxlength="40" placeholder="PANEER-200"></div>
+        </div>
+        <div class="field">
+          <label for="i-name">Name</label>
+          <div class="inp"><input type="text" id="i-name" required maxlength="120" placeholder="Paneer 200 g"></div>
+        </div>
+        <div class="field">
+          <label for="i-unit">Counted in <span class="hint">whole units</span></label>
+          <div class="inp"><input type="text" id="i-unit" maxlength="16" placeholder="pack, pcs, g, ml"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="i-policy">Order it leaves in</label>
+          <select id="i-policy">
+            <option value="fefo">FEFO — first expiring first (dated goods)</option>
+            <option value="fifo">FIFO — first received first (undated goods)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="i-mark">Usual date on the pack</label>
+          <select id="i-mark">
+            <option value="use-by">Use by / expiry</option>
+            <option value="best-before">Best before</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="i-near">Near-expiry warning, days <span class="hint">0 = the default</span></label>
+          <div class="inp"><input type="number" id="i-near" min="0" max="3650" step="1" value="0"></div>
+        </div>
+        <div class="field">
+          <label for="i-shelf">Shelf life from manufacture, days <span class="hint">0 = type the date each time</span></label>
+          <div class="inp"><input type="number" id="i-shelf" min="0" max="10950" step="1" value="0"></div>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save item</button>
+        <button class="btn ghost" type="reset">Clear</button>
+      </div>
+    </form>
+    <div class="tablewrap"><table class="breakdown board" id="items-table"></table></div>
+  </section>
+
+  <!-- ledger -->
+  <section class="card panel" id="panel-ledger" hidden>
+    <h2>Stock ledger</h2>
+    <p class="hint">Every receipt, issue and write-off, newest first. Out-of-order issues are marked with the reason given.</p>
+    <div class="tablewrap"><table class="breakdown board" id="ledger-table"></table></div>
+  </section>
+
+  <!-- settings -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <p class="hint">Every figure here is your own working rule, not a legal one. Change them to fit how your kitchen runs.</p>
+    <form id="settings-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="s-business">Business name <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="s-business" maxlength="80"></div>
+        </div>
+        <div class="field">
+          <label for="s-currency">Currency</label>
+          <select id="s-currency"><option value="INR">₹ Indian rupee</option><option value="PHP">₱ Philippine peso</option></select>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="s-near">Near-expiry warning, days</label>
+          <div class="inp"><input type="number" id="s-near" min="1" max="3650" step="1"></div>
+        </div>
+        <div class="field">
+          <label for="s-window">Usage measured over, days</label>
+          <div class="inp"><input type="number" id="s-window" min="1" max="365" step="1"></div>
+        </div>
+        <div class="field">
+          <label for="s-dead">Dead stock after no issue for, days</label>
+          <div class="inp"><input type="number" id="s-dead" min="1" max="3650" step="1"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="s-ladder">Markdown ladder <span class="hint">one rung per line: days left, per cent off — e.g. "1, 50"</span></label>
+        <textarea id="s-ladder" rows="3"></textarea>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-dispatch">Least shelf life left to dispatch, % <span class="hint">0 = off · set what your buyer or platform requires — check current rules</span></label>
+          <div class="inp"><input type="number" id="s-dispatch" min="0" max="100" step="1"></div>
+        </div>
+        <div class="field">
+          <label class="check" for="s-allowbb"><input type="checkbox" id="s-allowbb"> Allow picking best-before stock past its date</label>
+          <p class="hint">Never applies to use-by or expiry dates.</p>
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save settings</button>
+      </div>
+    </form>
+    <p class="note" id="data-file-full"></p>
+  </section>
+
+  <!-- dialogs for row actions -->
+  <dialog id="dlg">
+    <form method="dialog" id="dlg-form">
+      <h3 id="dlg-title"></h3>
+      <p class="hint" id="dlg-hint"></p>
+      <div class="field" id="dlg-qty-row">
+        <label for="dlg-qty">Quantity</label>
+        <div class="inp"><input type="number" id="dlg-qty" min="1" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="dlg-reason" id="dlg-reason-label">Reason</label>
+        <div class="inp"><input type="text" id="dlg-reason" maxlength="200"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" value="ok" id="dlg-ok">Confirm</button>
+        <button class="btn ghost" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed · nothing leaves this machine</span>
+    <span>A planning aid: the date on the pack and the law where you trade always win.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
